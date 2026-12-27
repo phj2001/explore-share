@@ -171,7 +171,7 @@ const fetchNotifications = async (append = false) => {
     } else {
       notifications.value = res?.records || []
     }
-    hasMore.value = res?.hasNext || false
+    hasMore.value = res?.hasMore ?? false
   } catch {} finally {
     loading.value = false
     loadingMore.value = false
