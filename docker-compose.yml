@@ -84,6 +84,7 @@ services:
       - prometheus
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
     restart: unless-stopped
 
   # ---------- 后端（Spring Boot 4 + Java 21）----------

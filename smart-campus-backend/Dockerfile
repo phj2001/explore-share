@@ -28,7 +28,7 @@ RUN groupadd -r app && useradd -r -g app app
 COPY --from=builder /build/target/smart-campus-backend-0.0.1-SNAPSHOT.jar app.jar
 
 EXPOSE 8080
-
+RUN mkdir -p /app/uploads && chown -R app:app /app/uploads
 USER app
 
 ENTRYPOINT ["java", "-jar", "app.jar"]

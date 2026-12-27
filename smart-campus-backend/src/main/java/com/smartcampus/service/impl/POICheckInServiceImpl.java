@@ -11,18 +11,26 @@ import com.smartcampus.repository.POIRepository;
 import com.smartcampus.repository.UserRepository;
 import com.smartcampus.service.AchievementService;
 import com.smartcampus.service.POICheckInService;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class POICheckInServiceImpl implements POICheckInService {
 
     private final POICheckInRepository poiCheckInRepository;
     private final POIRepository poiRepository;
     private final UserRepository userRepository;
     private final AchievementService achievementService;
+    private final MeterRegistry meterRegistry;
 
     @Override
     @Transactional(readOnly = true)
@@ -45,11 +53,18 @@ public class POICheckInServiceImpl implements POICheckInService {
             checkIn.setPoi(poi);
             checkIn.setUser(user);
             poiCheckInRepository.save(checkIn);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                meterRegistry.counter("discover.poi.checkin").increment();
+            }
+        });
         }
 
         try {
             achievementService.checkAndUnlock(userId);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            log.warn("成就检查失败 userId={}", userId, e);
         }
 
         return buildStatus(poi.getId(), user.getId(), true);
@@ -81,4 +96,8 @@ public class POICheckInServiceImpl implements POICheckInService {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(404, "用户不存在"));
     }
+    @PostConstruct
+        void initMetrics() {
+            meterRegistry.counter("discover.poi.checkin");
+        }
 }

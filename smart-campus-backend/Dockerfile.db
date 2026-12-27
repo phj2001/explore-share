@@ -7,6 +7,9 @@
 # ----------------------------------------------------------------------------
 FROM postgis/postgis:15-3.4
 
+# bullseye 的 PGDG 源已归档，改用归档站
+RUN sed -i 's#http://apt.postgresql.org#https://apt-archive.postgresql.org#g' /etc/apt/sources.list.d/pgdg.list
+
 RUN apt-get update
 RUN apt-get install -y --no-install-recommends postgresql-15-pgvector
 RUN rm -rf /var/lib/apt/lists/*
